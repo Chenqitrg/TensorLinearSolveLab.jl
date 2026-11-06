@@ -4,7 +4,7 @@ using Configurations: @option
 
 using TensorKit
 using LinearAlgebra
-using AlgorithmConfigLab: AbstractAlgorithmConfig
+using ExperimentLab: AbstractAlgorithmConfig
 import KrylovKit
 
 export LUSolve, LDLTSolve, CholeskySolve, KrylovSolve, ldiv, rdiv

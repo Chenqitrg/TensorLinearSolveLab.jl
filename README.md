@@ -38,21 +38,21 @@ residual correction. KrylovSolve requires an explicit initial guess.
 entry point accepts a function for **right** division. This extraction preserves
 the existing algorithm and API; it does not add a general linear-operator framework.
 
-Configuration types support AlgorithmConfigLab's construction/update tools and
+Configuration types support ExperimentLab's construction/update tools and
 own their codec names. Direct-solver configurations round-trip as pure data.
 Third-party Krylov algorithm values require the corresponding explicit value codecs
 for data interchange; constructing and running them needs no serialization codec.
 
 ## Local setup
 
-Keep AlgorithmConfigLab beside this repository, then run:
+Keep ExperimentLab beside this repository, then run:
 
 ```sh
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 julia --project=. -e 'using Pkg; Pkg.test()'
 ```
 
-Runtime dependencies: TensorKit, LinearAlgebra, KrylovKit, AlgorithmConfigLab.
+Runtime dependencies: TensorKit, LinearAlgebra, KrylovKit, Configurations, ExperimentLab.
 No package has been published by this extraction.
 
 ## Attribution
