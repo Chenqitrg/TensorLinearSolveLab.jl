@@ -5,16 +5,16 @@ abstract type AbstractSolve <: AbstractAlgorithmConfig end
 
 abstract type DenseSolve <: AbstractSolve end
 
-struct LUSolve <: DenseSolve end
-struct LDLTSolve <: DenseSolve end
-struct CholeskySolve <: DenseSolve end
+@option struct LUSolve <: DenseSolve end
+@option struct LDLTSolve <: DenseSolve end
+@option struct CholeskySolve <: DenseSolve end
 
 """
     KrylovSolve(; algorithm)
 
 Use the supplied KrylovKit linear-solve algorithm for tensor-map linear equations.
 """
-@kwdef struct KrylovSolve{A} <: AbstractSolve
+@option struct KrylovSolve{A} <: AbstractSolve
     algorithm::A   # e.g. GMRES(; maxiter=250, krylovdim=128, tol=1.0e-10)
 end
 

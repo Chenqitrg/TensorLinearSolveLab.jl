@@ -1,9 +1,9 @@
-using AlgorithmConfigLab: @config, config_registry, configspec, construct_config
+using AlgorithmConfigLab: @config, configtree
+using Configurations: to_dict, from_dict
 
 @testset "standalone solver configuration" begin
     for solver in (LUSolve(), LDLTSolve(), CholeskySolve())
-        registry = config_registry(typeof(solver))
-        @test construct_config(configspec(solver; registry); registry) == solver
+        @test from_dict(typeof(solver), to_dict(solver)) == solver
     end
     solver = @config "TensorLinearSolveLab.CholeskySolve"
     @test solver isa CholeskySolve
