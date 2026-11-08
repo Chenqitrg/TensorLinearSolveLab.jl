@@ -6,6 +6,14 @@ abstract type AbstractSolve <: AbstractAlgorithmConfig end
 abstract type DenseSolve <: AbstractSolve end
 
 @option struct LUSolve <: DenseSolve end
+
+"""
+    LDLTSolve()
+
+Solve Hermitian blocks with pivoted Bunch–Kaufman LDLᴴ factorization
+(LDLᵀ for real blocks). Indefinite matrices are supported. The `uplo`
+keyword selects the authoritative triangle, defaulting to `:U`.
+"""
 @option struct LDLTSolve <: DenseSolve end
 @option struct CholeskySolve <: DenseSolve end
 
@@ -38,7 +46,7 @@ ldiv(::LUSolve, x::AbstractTensorMap, A::AbstractTensorMap, b::AbstractTensorMap
 
 function ldiv(::LDLTSolve, A::AbstractTensorMap, b::AbstractTensorMap; uplo::Symbol = :U)
     return _block_ldiv(A, b) do M, R
-        Hermitian(M, uplo) \ R
+        bunchkaufman(Hermitian(M, uplo)) \ R
     end
 end
 
@@ -84,7 +92,9 @@ rdiv(::LUSolve, x::AbstractTensorMap, A::AbstractTensorMap, b::AbstractTensorMap
 
 function rdiv(::LDLTSolve, A::AbstractTensorMap, b::AbstractTensorMap; uplo::Symbol = :U)
     return _block_rdiv(A, b) do R, M
-        R / Hermitian(M, uplo)
+        # BunchKaufman has no matrix rdiv! in Julia 1.12. For Hermitian M,
+        # X*M = R is equivalent to M*X' = R'.
+        (bunchkaufman(Hermitian(M, uplo)) \ R')'
     end
 end
 

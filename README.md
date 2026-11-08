@@ -29,7 +29,9 @@ they do not mutate `x0` or `b`. Direct solvers with an initial guess compute a
 residual correction. KrylovSolve requires an explicit initial guess.
 
 - `LUSolve`: delegates to TensorKit's backslash or slash operation.
-- `LDLTSolve`: solves each block through Julia's `Hermitian` matrix interface;
+- `LDLTSolve`: explicitly uses pivoted Bunch–Kaufman LDLᴴ factorization
+  (LDLᵀ for real blocks), including for matrix right-hand sides; supports
+  nonsingular Hermitian indefinite blocks;
   the concrete factorization is selected by LinearAlgebra.
 - `CholeskySolve`: explicitly performs blockwise Cholesky; requires positive-definite blocks.
 - `KrylovSolve(algorithm=...)`: delegates to KrylovKit and warns on nonconvergence.

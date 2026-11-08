@@ -4,7 +4,7 @@
 using Test
 using TensorLinearSolveLab: LUSolve, LDLTSolve, CholeskySolve, KrylovSolve, ldiv, rdiv
 using TensorKit
-using LinearAlgebra: Hermitian, I
+using LinearAlgebra: Hermitian, I, bunchkaufman
 using KrylovKit: GMRES
 
 # Exercise ordinary and symmetry-graded tensor maps.
@@ -26,6 +26,28 @@ end
     x_lu = A \ b
     x_ldlt = ldiv(LDLTSolve(), A, b)
     @test x_ldlt ≈ x_lu rtol=1e-10
+end
+
+@testset "LDLTSolve uses pivoted Hermitian factorization for matrix RHS" begin
+    # Nonzero complex off-diagonals and zero diagonal require indefinite pivoting.
+    M = ComplexF64[0 1+2im 0.3-im; 1-2im 0 -0.7+im; 0.3+im -0.7-im 0]
+    B = ComplexF64[1 0.2im; -0.3+im 2; 0.7 -1im]
+    A = TensorMap(M, ℂ^3, ℂ^3)
+    b = TensorMap(B, ℂ^3, ℂ^2)
+    c = TensorMap(Matrix(B'), ℂ^2, ℂ^3)
+    for uplo in (:U, :L)
+        F = bunchkaufman(Hermitian(M, uplo))
+        left = ldiv(LDLTSolve(), A, b; uplo)
+        right = rdiv(LDLTSolve(), A, c; uplo)
+        # Exact agreement deliberately checks the chosen numerical algorithm:
+        # Hermitian(M) \ B silently uses LU for matrix RHS in Julia 1.12.
+        @test convert(Array, left) == F \ B
+        @test convert(Array, right) == (F \ B)'
+        @test A * left ≈ b
+        @test right * A ≈ c
+        @test ldiv(LDLTSolve(), b, A, b; uplo) ≈ left
+        @test rdiv(LDLTSolve(), c, A, c; uplo) ≈ right
+    end
 end
 
 @testset "CholeskySolve" begin
