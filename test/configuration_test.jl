@@ -1,3 +1,4 @@
+import ExperimentLab, KrylovKit
 using ExperimentLab: @config, configtree
 using Configurations: to_dict, from_dict
 
@@ -11,6 +12,15 @@ using Configurations: to_dict, from_dict
     for name in ("MPSSplitLab", "PMPSLab", "MPSKit", "ExecutionLab")
         @test !(name in loaded)
     end
+end
+
+@testset "Krylov wrapper identity does not guess external algorithms" begin
+    solver = KrylovSolve(algorithm=KrylovKit.GMRES(maxiter=12))
+    registry = ExperimentLab.config_registry(typeof(solver))
+    @test ExperimentLab.config_record(registry, solver)["type"] == "TensorLinearSolveLab.KrylovSolve"
+    io = IOBuffer()
+    ExperimentLab.writeconfig(io, solver)
+    @test_throws ArgumentError ExperimentLab.readconfig(seekstart(io), registry)
 end
 
 @testset "initial guesses preserve inputs and solve both equations" begin
@@ -32,5 +42,18 @@ end
         @test y0 == before
         @test_throws SpaceMismatch ldiv(solver, A, right_rhs)
         @test_throws SpaceMismatch rdiv(solver, A, left_rhs)
+    end
+end
+@testset "TensorLinearSolveLab configuration identities" begin
+    for config in (LUSolve(), LDLTSolve(), CholeskySolve()), defaults in (true, false)
+        registry = ExperimentLab.config_registry(typeof(config))
+        record = ExperimentLab.config_record(registry, config; include_defaults=defaults)
+        @test record["type"] == "TensorLinearSolveLab." * string(nameof(typeof(config)))
+        @test haskey(record, "parameters")
+        io = IOBuffer()
+        ExperimentLab.writeconfig(io, config; include_defaults=defaults)
+        text = String(take!(io))
+        @test isequal(ExperimentLab.readconfig(IOBuffer(text), typeof(config)), config)
+        @test isequal(ExperimentLab.readconfig(IOBuffer(text), registry), config)
     end
 end
