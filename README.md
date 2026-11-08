@@ -1,6 +1,6 @@
 # TensorLinearSolveLab
 
-Small linear-solve strategies for TensorKit tensor maps, extracted from MPSSplitLab.
+Small linear-solve strategies for TensorKit tensor maps, extracted from PMPSLab.
 It has no dependency on MPS types, transfer environments, sweeps or execution.
 
 ## Start reviewing here
@@ -57,6 +57,6 @@ No package has been published by this extraction.
 
 ## Attribution
 
-The blockwise solve implementation was moved from MPSSplitLab and follows the
+The blockwise solve implementation was moved from PMPSLab and follows the
 approach in TNRKit's `src/utility/hermitian_tensor.jl`. TensorKit provides tensor
 spaces and block storage; LinearAlgebra and KrylovKit provide the solve kernels.
