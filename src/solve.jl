@@ -1,11 +1,11 @@
 # Tensor-map linear solves, independent of MPS representations and environments.
 # Block-wise implementation follows TNRKit/src/utility/hermitian_tensor.jl.
 
-abstract type AbstractSolve <: AbstractAlgorithmConfig end
+abstract type AbstractSolve <: AI.Algorithm end
 
 abstract type DenseSolve <: AbstractSolve end
 
-@option struct LUSolve <: DenseSolve end
+Base.@kwdef struct LUSolve <: DenseSolve end
 
 """
     LDLTSolve()
@@ -14,15 +14,15 @@ Solve Hermitian blocks with pivoted Bunch–Kaufman LDLᴴ factorization
 (LDLᵀ for real blocks). Indefinite matrices are supported. The `uplo`
 keyword selects the authoritative triangle, defaulting to `:U`.
 """
-@option struct LDLTSolve <: DenseSolve end
-@option struct CholeskySolve <: DenseSolve end
+Base.@kwdef struct LDLTSolve <: DenseSolve end
+Base.@kwdef struct CholeskySolve <: DenseSolve end
 
 """
     KrylovSolve(; algorithm)
 
 Use the supplied KrylovKit linear-solve algorithm for tensor-map linear equations.
 """
-@option struct KrylovSolve{A} <: AbstractSolve
+Base.@kwdef struct KrylovSolve{A} <: AbstractSolve
     algorithm::A   # e.g. GMRES(; maxiter=250, krylovdim=128, tol=1.0e-10)
 end
 
