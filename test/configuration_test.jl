@@ -1,26 +1,28 @@
-import ExperimentLab, KrylovKit
-using ExperimentLab: @config, configtree
-using Configurations: to_dict, from_dict
+import AlgorithmsInterface as AI
+import KrylovKit
 
-@testset "standalone solver configuration" begin
-    for solver in (LUSolve(), LDLTSolve(), CholeskySolve())
-        @test from_dict(typeof(solver), to_dict(solver)) == solver
+@testset "native solver policies and keyword construction" begin
+    @test TensorLinearSolveLab.AbstractSolve <: AI.Algorithm
+    @test TensorLinearSolveLab.DenseSolve <: TensorLinearSolveLab.AbstractSolve
+    for Solver in (LUSolve, LDLTSolve, CholeskySolve)
+        solver = Solver()
+        @test solver isa AI.Algorithm
+        @test typeof(solver)(;) isa Solver
+        @test which(show, (IO, MIME"text/plain", typeof(solver))) ===
+              which(show, (IO, MIME"text/plain", AI.Algorithm))
     end
-    solver = @config "TensorLinearSolveLab.CholeskySolve"
-    @test solver isa CholeskySolve
+    algorithm = KrylovKit.GMRES(maxiter=12, tol=1e-10)
+    solver = KrylovSolve(; algorithm)
+    @test solver isa AI.Algorithm
+    @test solver.algorithm === algorithm
+    @test typeof(solver) === KrylovSolve{typeof(algorithm)}
+    @test typeof(solver)(; algorithm).algorithm === algorithm
+    @test KrylovSolve(algorithm).algorithm === algorithm
+    @test !isdefined(TensorLinearSolveLab, :CONFIG_REGISTRY)
     loaded = Set(pkg.name for pkg in keys(Base.loaded_modules))
-    for name in ("MPSSplitLab", "PMPSLab", "MPSKit", "ExecutionLab")
+    for name in ("ExperimentLab", "Configurations", "PMPSLab", "MPSKit", "ExecutionLab")
         @test !(name in loaded)
     end
-end
-
-@testset "Krylov wrapper identity does not guess external algorithms" begin
-    solver = KrylovSolve(algorithm=KrylovKit.GMRES(maxiter=12))
-    registry = ExperimentLab.config_registry(typeof(solver))
-    @test ExperimentLab.config_record(registry, solver)["type"] == "TensorLinearSolveLab.KrylovSolve"
-    io = IOBuffer()
-    ExperimentLab.writeconfig(io, solver)
-    @test_throws ArgumentError ExperimentLab.readconfig(seekstart(io), registry)
 end
 
 @testset "initial guesses preserve inputs and solve both equations" begin
@@ -42,18 +44,5 @@ end
         @test y0 == before
         @test_throws SpaceMismatch ldiv(solver, A, right_rhs)
         @test_throws SpaceMismatch rdiv(solver, A, left_rhs)
-    end
-end
-@testset "TensorLinearSolveLab configuration identities" begin
-    for config in (LUSolve(), LDLTSolve(), CholeskySolve()), defaults in (true, false)
-        registry = ExperimentLab.config_registry(typeof(config))
-        record = ExperimentLab.config_record(registry, config; include_defaults=defaults)
-        @test record["type"] == "TensorLinearSolveLab." * string(nameof(typeof(config)))
-        @test haskey(record, "parameters")
-        io = IOBuffer()
-        ExperimentLab.writeconfig(io, config; include_defaults=defaults)
-        text = String(take!(io))
-        @test isequal(ExperimentLab.readconfig(IOBuffer(text), typeof(config)), config)
-        @test isequal(ExperimentLab.readconfig(IOBuffer(text), registry), config)
     end
 end

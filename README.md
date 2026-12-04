@@ -12,7 +12,7 @@ Run each example from this directory with `julia --project=. examples/<file>`:
 3. [03_krylov_action.jl](examples/03_krylov_action.jl): supply a right-action closure instead of a materialized tensor map.
 
 Then read [src/solve.jl](src/solve.jl). The other source files only define the
-module and register configuration names.
+module and import AlgorithmsInterface.
 
 ## Interface
 
@@ -40,21 +40,25 @@ residual correction. KrylovSolve requires an explicit initial guess.
 entry point accepts a function for **right** division. This extraction preserves
 the existing algorithm and API; it does not add a general linear-operator framework.
 
-Configuration types support ExperimentLab's construction/update tools and
-own their codec names. Direct-solver configurations round-trip as pure data.
-Third-party Krylov algorithm values require the corresponding explicit value codecs
-for data interchange; constructing and running them needs no serialization codec.
+Solver policies use `Base.@kwdef`; `AbstractSolve` inherits
+`AlgorithmsInterface.Algorithm`, and `DenseSolve` groups the direct solvers.
+`KrylovSolve(algorithm=...)` preserves the supplied KrylovKit algorithm and infers
+its type parameter. AlgorithmsInterface owns algorithm display; this package adds
+no solver-specific display, equality, hash or configuration registry.
+
+Applications own serialization. Former ExperimentLab configuration JSON and
+`@config` calls should be replaced with ordinary constructors and application settings.
 
 ## Local setup
 
-Keep ExperimentLab beside this repository, then run:
+Run:
 
 ```sh
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 julia --project=. -e 'using Pkg; Pkg.test()'
 ```
 
-Runtime dependencies: TensorKit, LinearAlgebra, KrylovKit, Configurations, ExperimentLab.
+Runtime dependencies: TensorKit, LinearAlgebra, KrylovKit, AlgorithmsInterface.
 No package has been published by this extraction.
 
 ## Attribution
